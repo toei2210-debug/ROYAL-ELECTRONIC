@@ -1,0 +1,375 @@
+﻿<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<title>ROYAL ELECTRONIC FACTORY - ระบบคำนวณงาน</title>
+<style>
+body { font-family: Arial; background-color: #f5f5f5; margin:0; padding:0; }
+header { background-color: #004080; color: white; padding: 20px; text-align:center; }
+nav { background-color: #0066cc; color:white; padding:10px; text-align:center; }
+nav button { margin:0 5px; }
+section { padding: 20px; margin: 10px; border-radius:10px; background-color:white; }
+h2 { color:#004080; }
+input { width:120px; margin:3px; }
+table, th, td { border:1px solid #ccc; border-collapse: collapse; padding:5px; text-align:center; }
+th { background-color:#e6f2ff; }
+button { padding:5px 10px; margin:5px; background-color:#004080; color:white; border:none; border-radius:5px; cursor:pointer; }
+button:hover { background-color:#0066cc; }
+#loginSection { max-width:450px; margin:50px auto; padding:20px; background-color:white; border-radius:10px; text-align:center; }
+</style>
+</head>
+<body>
+
+<!-- LOGIN -->
+<div id="loginSection">
+  <h2>Login</h2>
+  <input type="text" id="username" placeholder="Username"><br>
+  <input type="password" id="password" placeholder="Password"><br>
+  <button onclick="login()">Login</button>
+  <p id="loginMsg" style="color:red;"></p>
+  <p>ยังไม่มีบัญชี? <a href="#" onclick="showRegister()">สมัครใหม่</a></p>
+
+  <div id="registerDiv" style="display:none; margin-top:10px;">
+    <h3>สมัครบัญชีใหม่</h3>
+    <input type="text" id="newUsername" placeholder="Username"><br>
+    <input type="password" id="newPassword" placeholder="Password"><br>
+    <input type="text" id="fullName" placeholder="ชื่อ-สกุล"><br>
+    <input type="text" id="empID" placeholder="รหัสพนักงาน"><br>
+    <input type="text" id="positionReg" placeholder="ตำแหน่ง"><br>
+    <button onclick="register()">สมัครบัญชี</button>
+    <p id="regMsg" style="color:green;"></p>
+  </div>
+</div>
+
+<!-- MAIN -->
+<div id="mainContent" style="display:none;">
+<header>
+  <h1>ROYAL ELECTRONIC FACTORY (THAILAND) CO., LTD.</h1>
+  <p id="userInfo"></p>
+</header>
+
+<nav>
+  <button onclick="showSection('ngSection')">ลง NG</button>
+  <button onclick="showSection('historySection')">ตรวจสอบย้อนหลัง</button>
+  <button onclick="showSection('userSection')">จัดการบัญชีผู้ใช้</button>
+</nav>
+
+<!-- NG SECTION -->
+<section id="ngSection">
+
+  <h2>ลง NG หักแท่ง/หักเม็ด</h2>
+
+  <!-- 🔥 เพิ่ม ระบบยิงบาร์โค้ด -->
+  <h3>ยิงบาร์โค้ดเพื่อลงข้อมูล</h3>
+  <input type="text" id="barcodeInput" 
+         placeholder="ยิงบาร์โค้ดที่นี่"
+         oninput="fillFromBarcode()" 
+         style="width:260px; font-size:16px;">
+  <p style="color:#666">ตัวอย่างบาร์โค้ด: 105271555  3K  5</p>
+  <hr><br>
+
+  <label>LOT: <input type="text" id="lot"></label>
+  <label>ค่า: <input type="text" id="ka"></label>
+  <label>%: <input type="number" id="percent"></label>
+  <label>จุดการทำงาน: 
+    <select id="workPoint">
+      <option value="หักแท่ง">หักแท่ง</option>
+      <option value="หักเม็ด">หักเม็ด</option>
+    </select>
+  </label><br>
+
+  <label>จำนวนตัว INPUT หักแท่ง: <input type="number" id="inputPieces"></label>
+  <label>น้ำหนัก INPUT หักแท่ง (G): <input type="number" id="inputWeight"></label>
+  <label>ขอบขาวหักแท่ง (G): <input type="number" id="whiteEdge"></label>
+  <label>NG แท่ง (G) กรอกเอง: <input type="number" id="manualNGBar" placeholder="เว้นว่าง = คำนวณอัตโนมัติ"></label><br>
+
+  <label>จำนวนตัว OUTPUT หักเม็ด: <input type="number" id="outputPieces"></label>
+  <label>น้ำหนัก OUTPUT หักเม็ด (G): <input type="number" id="outputWeight"></label>
+  <label>ขอบขาวหักเม็ด (G): <input type="number" id="whiteEdgeM"></label>
+  <label>NG เม็ด (G) กรอกเอง: <input type="number" id="manualNGGrain" placeholder="เว้นว่าง = คำนวณอัตโนมัติ"></label><br>
+
+  <button onclick="calculateAndSave()">คำนวณและบันทึก NG</button>
+
+  <h3>ผลลัพธ์ล่าสุด</h3>
+  <table id="resultTable">
+    <tr>
+      <th>NO.</th><th>LOT</th><th>ค่า</th><th>%</th><th>จุดการทำงาน</th>
+      <th>จำนวนตัว INPUT</th><th>น้ำหนัก INPUT (G)</th><th>ขอบขาว (G)</th><th>น้ำหนักลบขอบขาวแท่ง</th><th>น้ำหนักต่อ1ชิ้น/PCS</th>
+      <th>NG แท่ง(G)</th><th>NG แท่ง(PCS)</th><th>OK แท่ง(PCS)</th>
+      <th>จำนวนตัว OUTPUT</th><th>น้ำหนัก OUTPUT (G)</th><th>ขอบขาว (G)</th><th>น้ำหนักลบขอบขาวเม็ด</th><th>น้ำหนักต่อ1ชิ้น/PCS</th>
+      <th>NG เม็ด(G)</th><th>NG เม็ด(PCS)</th><th>OK เม็ด(PCS)</th><th>วันที่-เวลา</th>
+    </tr>
+  </table>
+</section>
+
+<!-- HISTORY -->
+<section id="historySection" style="display:none;">
+  <h2>ตรวจสอบข้อมูลย้อนหลัง</h2>
+  <label>ค้นหาตามวันที่: <input type="date" id="searchDate"></label>
+  <button onclick="searchHistory()">ค้นหา</button>
+  <table id="historyTable">
+    <tr>
+      <th>ผู้ลง</th><th>รหัสพนักงาน</th><th>ตำแหน่ง</th>
+      <th>LOT</th><th>ค่า</th><th>%</th><th>จุดการทำงาน</th>
+      <th>NG แท่ง(G)</th><th>NG แท่ง(PCS)</th><th>OK แท่ง(PCS)</th>
+      <th>NG เม็ด(G)</th><th>NG เม็ด(PCS)</th><th>OK เม็ด(PCS)</th>
+      <th>วันที่-เวลา</th><th>จัดการ</th>
+    </tr>
+  </table>
+</section>
+
+<!-- USER -->
+<section id="userSection" style="display:none;">
+  <h2>จัดการบัญชีผู้ใช้</h2>
+  <table id="userTable">
+    <tr>
+      <th>Username</th><th>ชื่อ-สกุล</th><th>รหัสพนักงาน</th><th>ตำแหน่ง</th><th>จัดการ</th>
+    </tr>
+  </table>
+</section>
+
+<script>
+// ==============================
+// USERS MANAGEMENT
+// ==============================
+
+let users = JSON.parse(localStorage.getItem('users')) || [
+  {username:"admin", password:"1234", fullName:"ผู้ดูแลระบบ", empID:"0001", position:"ผู้จัดการ"}
+];
+function saveUsers(){ localStorage.setItem('users', JSON.stringify(users)); }
+
+let currentUser = null;
+
+// LOGIN
+function login(){
+  const u = document.getElementById('username').value;
+  const p = document.getElementById('password').value;
+  const user = users.find(x=>x.username===u && x.password===p);
+  if(user){
+    currentUser=user;
+    document.getElementById('loginSection').style.display='none';
+    document.getElementById('mainContent').style.display='block';
+    document.getElementById('userInfo').innerText = 
+      `ผู้ใช้งาน: ${user.fullName} | รหัส: ${user.empID} | ตำแหน่ง: ${user.position}`;
+    loadHistoryTable();
+    loadUserTable();
+  } else {
+    document.getElementById('loginMsg').innerText='Username หรือ Password ไม่ถูกต้อง';
+  }
+}
+
+function showRegister(){ document.getElementById('registerDiv').style.display='block'; }
+
+function register(){
+  const u=document.getElementById('newUsername').value;
+  const p=document.getElementById('newPassword').value;
+  const full=document.getElementById('fullName').value;
+  const emp=document.getElementById('empID').value;
+  const pos=document.getElementById('positionReg').value;
+  const msg=document.getElementById('regMsg');
+
+  if(!u||!p||!full||!emp||!pos){ msg.style.color='red'; msg.innerText='กรอกข้อมูลให้ครบ'; return; }
+  if(users.find(x=>x.username===u)){ msg.style.color='red'; msg.innerText='Username ซ้ำ'; return; }
+
+  users.push({username:u,password:p,fullName:full,empID:emp,position:pos});
+  saveUsers(); msg.style.color='green'; msg.innerText='สมัครบัญชีเรียบร้อย';
+  document.getElementById('registerDiv').style.display='none';
+}
+
+// ==============================
+// NAVIGATION
+// ==============================
+
+function showSection(id){
+  document.getElementById('ngSection').style.display=(id==='ngSection')?'block':'none';
+  document.getElementById('historySection').style.display=(id==='historySection')?'block':'none';
+  document.getElementById('userSection').style.display=(id==='userSection')?'block':'none';
+}
+
+// ==============================
+// BARCODE AUTOFILL
+// ==============================
+
+function fillFromBarcode() {
+    let code = document.getElementById('barcodeInput').value.trim();
+
+    if (code.length < 3) return;
+
+    let parts = code.split(/\s+/);
+
+    if (parts.length >= 3) {
+        document.getElementById('lot').value = parts[0];
+        document.getElementById('ka').value = parts[1];
+        document.getElementById('percent').value = parts[2];
+
+        document.getElementById('barcodeInput').value = "";
+        document.getElementById('inputPieces').focus();
+    }
+}
+
+// ==============================
+// NG CALCULATE & SAVE
+// ==============================
+
+function calculateAndSave(){
+  let lot = document.getElementById('lot').value;
+  let ka = document.getElementById('ka').value;
+  let percent = Number(document.getElementById('percent').value);
+  let workPoint = document.getElementById('workPoint').value;
+
+  let inputPieces = Number(document.getElementById('inputPieces').value);
+  let inputWeight = Number(document.getElementById('inputWeight').value);
+  let whiteEdge = Number(document.getElementById('whiteEdge').value);
+  let manualNGBar = document.getElementById('manualNGBar').value;
+
+  let outputPieces = Number(document.getElementById('outputPieces').value);
+  let outputWeight = Number(document.getElementById('outputWeight').value);
+  let whiteEdgeM = Number(document.getElementById('whiteEdgeM').value);
+  let manualNGGrain = document.getElementById('manualNGGrain').value;
+
+  let netBar = inputWeight - whiteEdge;
+  let weightPerBar = netBar / inputPieces;
+  let ngBarG = manualNGBar ? Number(manualNGBar) : 2.5;
+  let ngBarPCS = Math.round(ngBarG / weightPerBar);
+  let okBarPCS = inputPieces - ngBarPCS;
+
+  let netGrain = outputWeight - whiteEdgeM;
+  let weightPerGrain = netGrain / outputPieces;
+  let ngGrainG = manualNGGrain ? Number(manualNGGrain) : 2.5;
+  let ngGrainPCS = Math.round(ngGrainG / weightPerGrain);
+  let okGrainPCS = outputPieces - ngGrainPCS;
+
+  // timestamp
+  let now = new Date();
+  let timestamp =
+    now.getFullYear()+"-"+
+    String(now.getMonth()+1).padStart(2,'0')+"-"+
+    String(now.getDate()).padStart(2,'0')+" "+
+    String(now.getHours()).padStart(2,'0')+":"+
+    String(now.getMinutes()).padStart(2,'0')+":"+
+    String(now.getSeconds()).padStart(2,'0');
+
+  let saved = JSON.parse(localStorage.getItem('NGData') || "[]");
+
+  saved.push({
+    username: currentUser.username,
+    fullName: currentUser.fullName,
+    empID: currentUser.empID,
+    position: currentUser.position,
+    lot, ka, percent, workPoint,
+    inputPieces, inputWeight, whiteEdge, netBar, weightPerBar, ngBarG, ngBarPCS, okBarPCS,
+    outputPieces, outputWeight, whiteEdgeM, netGrain, weightPerGrain, ngGrainG, ngGrainPCS, okGrainPCS,
+    timestamp
+  });
+
+  localStorage.setItem('NGData', JSON.stringify(saved));
+
+  renderResultTable([saved[saved.length-1]]);
+  loadHistoryTable();
+}
+
+// ==============================
+// RENDER RESULT
+// ==============================
+
+function renderResultTable(data){
+  let table=document.getElementById('resultTable');
+  table.innerHTML=`<tr>
+    <th>NO.</th><th>LOT</th><th>ค่า</th><th>%</th><th>จุดการทำงาน</th>
+    <th>จำนวนตัว INPUT</th><th>น้ำหนัก INPUT (G)</th><th>ขอบขาว (G)</th><th>น้ำหนักลบขอบขาวแท่ง</th><th>น้ำหนักต่อ1ชิ้น/PCS</th>
+    <th>NG แท่ง(G)</th><th>NG แท่ง(PCS)</th><th>OK แท่ง(PCS)</th>
+    <th>จำนวนตัว OUTPUT</th><th>น้ำหนัก OUTPUT (G)</th><th>ขอบขาว (G)</th><th>น้ำหนักลบขอบขาวเม็ด</th><th>น้ำหนักต่อ1ชิ้น/PCS</th>
+    <th>NG เม็ด(G)</th><th>NG เม็ด(PCS)</th><th>OK เม็ด(PCS)</th><th>วันที่-เวลา</th>
+  </tr>`;
+
+  data.forEach((d,i)=>{
+    table.innerHTML+=`<tr>
+      <td>${i+1}</td><td>${d.lot}</td><td>${d.ka}</td><td>${d.percent}</td><td>${d.workPoint}</td>
+      <td>${d.inputPieces}</td><td>${d.inputWeight}</td><td>${d.whiteEdge}</td><td>${d.netBar}</td><td>${d.weightPerBar}</td>
+      <td>${d.ngBarG}</td><td>${d.ngBarPCS}</td><td>${d.okBarPCS}</td>
+      <td>${d.outputPieces}</td><td>${d.outputWeight}</td><td>${d.whiteEdgeM}</td><td>${d.netGrain}</td><td>${d.weightPerGrain}</td>
+      <td>${d.ngGrainG}</td><td>${d.ngGrainPCS}</td><td>${d.okGrainPCS}</td><td>${d.timestamp}</td>
+    </tr>`;
+  });
+}
+
+// ==============================
+// HISTORY + DELETE
+// ==============================
+
+function loadHistoryTable(displayData=null, fullData=null){
+  fullData = fullData || JSON.parse(localStorage.getItem('NGData')||"[]");
+  displayData = displayData || fullData;
+
+  let table = document.getElementById('historyTable');
+  table.innerHTML=`<tr>
+    <th>ผู้ลง</th><th>รหัสพนักงาน</th><th>ตำแหน่ง</th>
+    <th>LOT</th><th>ค่า</th><th>%</th><th>จุดการทำงาน</th>
+    <th>NG แท่ง(G)</th><th>NG แท่ง(PCS)</th><th>OK แท่ง(PCS)</th>
+    <th>NG เม็ด(G)</th><th>NG เม็ด(PCS)</th><th>OK เม็ด(PCS)</th>
+    <th>วันที่-เวลา</th><th>จัดการ</th>
+  </tr>`;
+
+  displayData.forEach((d)=>{
+    let realIndex = fullData.findIndex(x=>x.timestamp===d.timestamp && x.username===d.username);
+
+    table.innerHTML+=`<tr>
+      <td>${d.fullName}</td><td>${d.empID}</td><td>${d.position}</td>
+      <td>${d.lot}</td><td>${d.ka}</td><td>${d.percent}</td><td>${d.workPoint}</td>
+      <td>${d.ngBarG}</td><td>${d.ngBarPCS}</td><td>${d.okBarPCS}</td>
+      <td>${d.ngGrainG}</td><td>${d.ngGrainPCS}</td><td>${d.okGrainPCS}</td>
+      <td>${d.timestamp}</td>
+      <td>${currentUser.position==="ผู้จัดการ"? `<button onclick="deleteNG(${realIndex})">ลบ</button>`: ""}</td>
+    </tr>`;
+  });
+}
+
+function deleteNG(index){
+  let data = JSON.parse(localStorage.getItem('NGData')||"[]");
+  if(index<0 || index>=data.length) return;
+  if(confirm("คุณต้องการลบข้อมูลนี้หรือไม่?")){
+    data.splice(index,1);
+    localStorage.setItem('NGData', JSON.stringify(data));
+    loadHistoryTable();
+  }
+}
+
+// SEARCH
+function searchHistory(){
+  let date = document.getElementById('searchDate').value;
+  let fullData = JSON.parse(localStorage.getItem('NGData')||"[]");
+  if(!date){ loadHistoryTable(fullData); return; }
+  let filtered = fullData.filter(d=>d.timestamp.startsWith(date));
+  loadHistoryTable(filtered, fullData);
+}
+
+// ==============================
+// USER MANAGEMENT
+// ==============================
+
+function loadUserTable(){
+  let table = document.getElementById('userTable');
+  table.innerHTML=`<tr>
+    <th>Username</th><th>ชื่อ-สกุล</th><th>รหัสพนักงาน</th><th>ตำแหน่ง</th><th>จัดการ</th>
+  </tr>`;
+  users.forEach(u=>{
+    table.innerHTML+=`<tr>
+      <td>${u.username}</td><td>${u.fullName}</td><td>${u.empID}</td><td>${u.position}</td>
+      <td>${currentUser.position==="ผู้จัดการ"? `<button onclick="deleteUser('${u.username}')">ลบ</button>`: ""}</td>
+    </tr>`;
+  });
+}
+
+function deleteUser(username){
+  if(currentUser.position!=="ผู้จัดการ") return;
+  if(username===currentUser.username){ alert("ไม่สามารถลบบัญชีตัวเองได้"); return; }
+  if(confirm(`ต้องการลบผู้ใช้ ${username} หรือไม่?`)){
+    users = users.filter(u=>u.username!==username);
+    saveUsers();
+    loadUserTable();
+  }
+}
+
+</script>
+</body>
+</html>
